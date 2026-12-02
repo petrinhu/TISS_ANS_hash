@@ -1,0 +1,18 @@
+{
+  "preset": "python-pytest",
+  "test_command": ".venv/bin/python -m pytest -x -q langs/python",
+  "timeout_sec": 60,
+  "production_globs": [
+    "langs/python/src/**/*.py"
+  ],
+  "test_globs": [
+    "langs/python/**/tests/**",
+    "langs/python/**/test_*.py"
+  ],
+  "exclude_globs": [
+    "conformance/**",
+    ".github/**",
+    ".claude/**"
+  ],
+  "_onde_tdd_nao_cabe": "As outras 12 linguagens de langs/ ficam fora desta onda (toolchain propria cada uma): config por linguagem em langs/<lang>/.claude/ quando entrar em desenvolvimento."
+}
