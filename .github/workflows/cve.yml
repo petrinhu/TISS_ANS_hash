@@ -10,10 +10,9 @@ name: cve
 # Accepted for a limited time: langs/node/osv-scanner.toml. An expired entry fails the check again.
 
 on:
-  push:
+  push: # no path filter: a text push after a red one must not hide the red
     branches: [main]
-    tags: ['**'] # path filters do not apply to tags
-    paths-ignore: ['**/*.md']
+    tags: ['**']
   pull_request:
     paths: # the manifests that the script below lists
       - '**/pyproject.toml'
