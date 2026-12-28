@@ -5,7 +5,7 @@ name: cve
 #   C, C++: libxml2, OpenSSL and pugixml come from the user's system; doctest is a vendored header.
 #   Delphi: only the Free Pascal runtime, which has no ecosystem in the OSV database.
 # The Go standard library comes from the user's toolchain, so the last step checks the newest Go
-# release. The old releases of the go.yml matrix get no more fixes and are not checked.
+# release, which go.yml also tests. Go 1.22, the minimum there, gets no more fixes: not checked.
 # Kotlin is read from pom.xml; the scanner cannot read build.gradle.kts.
 # Accepted for a limited time: langs/node/osv-scanner.toml. An expired entry fails the check again.
 
