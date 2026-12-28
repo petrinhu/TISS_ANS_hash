@@ -4,7 +4,8 @@ name: cve
 # Not covered, because there is no version here to look up:
 #   C, C++: libxml2, OpenSSL and pugixml come from the user's system; doctest is a vendored header.
 #   Delphi: only the Free Pascal runtime, which has no ecosystem in the OSV database.
-#   Go: the standard library comes from the user's toolchain (golang.org/x/text is covered).
+# The Go standard library comes from the user's toolchain, so the last step checks the newest Go
+# release. The old releases of the go.yml matrix get no more fixes and are not checked.
 # Kotlin is read from pom.xml; the scanner cannot read build.gradle.kts.
 # Accepted for a limited time: langs/node/osv-scanner.toml. An expired entry fails the check again.
 
@@ -162,3 +163,22 @@ jobs:
             echo "::error::known vulnerabilities in the list above"
             exit 1
           fi
+
+      - name: Setup Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version: stable
+          check-latest: true
+          cache: false
+
+      # Red for a flaw in a function that the library calls. The first scan is the control: it
+      # claims an old Go version, and a database that answers must find the flaw of that version.
+      - name: Go standard library
+        working-directory: langs/go
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
+          old="$RUNNER_TEMP/old-go"
+          GOVERSION=go1.23.12 govulncheck ./... > "$old" || true
+          grep -q '^Vulnerability .*GO-2026-6088' "$old" ||
+            { cat "$old"; echo "::error::the control flaw was not found: the scan proves nothing"; exit 1; }
+          govulncheck ./...
