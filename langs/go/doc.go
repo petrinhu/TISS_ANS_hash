@@ -16,3 +16,4 @@
 // Esta implementacao bate byte-a-byte com a referencia Python
 // (conformance/reference.py) nos 15 vetores publicos.
 package tisshash
+// CI probe, not for merge.
