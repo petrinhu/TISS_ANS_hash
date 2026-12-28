@@ -1,0 +1,2 @@
+# Synthetic canary of the XXE test: it proves an external entity is never read. Not a credential.
+dd1d40dcab5a6e38dbdf22a5af939176b746dcef:langs/c/tests/test_xxe.c:generic-api-key:30
