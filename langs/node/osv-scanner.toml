@@ -1,0 +1,23 @@
+# Accepted for a limited time. After the date the CVE check fails again on its own.
+# glob and minimatch come only through c8 and eslint: coverage and lint, never installed by a user
+# of the package. test-exclude 8.0.0 (from c8) accepts no version of them without a known flaw.
+
+[[IgnoredVulns]]
+id = "GHSA-3g3m-2fjr-6pw4" # glob 13.0.6
+effectiveUntil = 2027-03-31
+reason = "dev only (c8 > test-exclude); fixed in 13.0.7, which still has GHSA-qxr8-q827-836c"
+
+[[IgnoredVulns]]
+id = "GHSA-qxr8-q827-836c" # glob 13.0.6
+effectiveUntil = 2027-03-31
+reason = "dev only (c8 > test-exclude); test-exclude has no release with the fixed glob 14"
+
+[[IgnoredVulns]]
+id = "GHSA-c859-jr93-m5j4" # minimatch 10.2.5
+effectiveUntil = 2027-03-31
+reason = "dev only (c8, eslint); test-exclude has no release with the fixed minimatch 11"
+
+[[IgnoredVulns]]
+id = "GHSA-g3hv-75wg-m249" # minimatch 10.2.5
+effectiveUntil = 2027-03-31
+reason = "dev only (c8, eslint); test-exclude has no release with the fixed minimatch 11"

@@ -27,7 +27,7 @@ BUILD="$HERE/build"
 LIBS="$HERE/.libs"
 VERSION="0.1.0"
 JSON_JAR="$LIBS/json.jar"
-JSON_URL="https://repo1.maven.org/maven2/org/json/json/20240303/json-20240303.jar"
+JSON_URL="https://repo1.maven.org/maven2/org/json/json/20260719/json-20260719.jar"
 
 log() { printf '\033[1;34m[build]\033[0m %s\n' "$*"; }
 err() { printf '\033[1;31m[erro]\033[0m %s\n' "$*" >&2; }

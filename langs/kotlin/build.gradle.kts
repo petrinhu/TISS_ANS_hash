@@ -34,7 +34,7 @@ dependencies {
     // O parser XML e o MD5 vêm da própria JDK (javax.xml, java.security).
 
     // org.json: usado APENAS pelo harness de teste (carrega vectors.json).
-    testImplementation("org.json:json:20240303")
+    testImplementation("org.json:json:20260719")
     testImplementation(kotlin("test"))
 }
 

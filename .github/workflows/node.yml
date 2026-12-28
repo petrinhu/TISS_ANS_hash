@@ -7,18 +7,21 @@ on:
       - 'langs/node/**'
       - 'conformance/**'
       - '.github/workflows/node.yml'
+      - '!**/*.md'
   pull_request:
     paths:
       - 'langs/node/**'
       - 'conformance/**'
       - '.github/workflows/node.yml'
+      - '!**/*.md'
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# A new push cancels the old run of the same pull request, never one on main.
 concurrency:
-  group: node-${{ github.ref }}
+  group: node-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
 jobs:
@@ -26,12 +29,12 @@ jobs:
     name: node${{ matrix.node-version }}
     runs-on: ubuntu-latest
     strategy:
-      fail-fast: false
+      fail-fast: ${{ github.event_name == 'pull_request' }}
       matrix:
         node-version: ['20', '22']
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: ${{ matrix.node-version }}
           cache: npm
@@ -47,6 +50,3 @@ jobs:
       - name: Coverage (c8 — report only, sem threshold)
         working-directory: langs/node
         run: npm run coverage
-      - name: Audit deps (CVE gate, high+)
-        working-directory: langs/node
-        run: npm run audit:ci

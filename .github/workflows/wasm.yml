@@ -8,19 +8,22 @@ on:
       - 'langs/rust/**'
       - 'conformance/**'
       - '.github/workflows/wasm.yml'
+      - '!**/*.md'
   pull_request:
     paths:
       - 'langs/wasm/**'
       - 'langs/rust/**'
       - 'conformance/**'
       - '.github/workflows/wasm.yml'
+      - '!**/*.md'
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# A new push cancels the old run of the same pull request, never one on main.
 concurrency:
-  group: wasm-${{ github.ref }}
+  group: wasm-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
 env:
@@ -51,7 +54,7 @@ jobs:
 
       # Cache pesado: registry/git do cargo, o binário wasm-bindgen-cli
       # (~/.cargo/bin) e os targets de build do crate wasm + do core rust.
-      # Chave inclui a versão do wasm-bindgen e o lock do crate wasm.
+      # The key has the wasm-bindgen version and both Cargo.toml, because git ignores Cargo.lock.
       - name: Cache cargo + wasm-bindgen
         uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
         with:
@@ -61,7 +64,7 @@ jobs:
             ~/.cargo/bin
             langs/wasm/target
             langs/rust/target
-          key: wasm-${{ env.WASM_BINDGEN_VERSION }}-${{ hashFiles('langs/wasm/Cargo.lock') }}
+          key: wasm-${{ env.WASM_BINDGEN_VERSION }}-${{ hashFiles('langs/wasm/Cargo.toml', 'langs/rust/Cargo.toml') }}
           restore-keys: |
             wasm-${{ env.WASM_BINDGEN_VERSION }}-
 

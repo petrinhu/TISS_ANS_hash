@@ -46,12 +46,12 @@ A atribuição é organizada **por port**, distinguindo:
 | C++ | doctest | MIT | test-only **(header versionado no repo)** | `langs/cpp/third_party/doctest.h` |
 | Java | — (JDK puro: `javax.xml` + `java.security.MessageDigest`) | — | — | `langs/java/pom.xml` |
 | Java | JUnit Jupiter `5.10.2` | EPL-2.0 | test/dev | `langs/java/pom.xml` |
-| Java | org.json `20240303` | Public Domain (JSON License variante) | test/dev | `langs/java/pom.xml` |
+| Java | org.json `20260719` | Public Domain (JSON License variante) | test/dev | `langs/java/pom.xml` |
 | Go | golang.org/x/text `v0.14.0` | BSD-3-Clause | runtime | `langs/go/go.mod` |
 | C# | System.Text.Encoding.CodePages `8.0.0` | MIT | runtime | `langs/csharp/src/TissHash/TissHash.csproj` |
 | C# | xunit / Microsoft.NET.Test.Sdk | MIT (Apache-2.0 para alguns componentes MS) | test/dev | `langs/csharp/tests/.../TissHash.Tests.csproj` |
 | Kotlin | kotlin-stdlib `2.1.0` | Apache-2.0 | runtime | `langs/kotlin/pom.xml` / `build.gradle.kts` |
-| Kotlin | org.json `20240303` | Public Domain (JSON License variante) | test/dev | `langs/kotlin/pom.xml` / `build.gradle.kts` |
+| Kotlin | org.json `20260719` | Public Domain (JSON License variante) | test/dev | `langs/kotlin/pom.xml` / `build.gradle.kts` |
 | Kotlin | JUnit Jupiter `5.10.2` (Maven) / kotlin-test (Gradle) | EPL-2.0 / Apache-2.0 | test/dev | `langs/kotlin/pom.xml` / `build.gradle.kts` |
 | Dart | xml `^6.5.0` | MIT | runtime | `langs/dart/pubspec.yaml` |
 | Dart | crypto `^3.0.0` | BSD-3-Clause | runtime | `langs/dart/pubspec.yaml` |
@@ -181,7 +181,7 @@ https://opensource.org/licenses/MIT
 - Licença: **EPL-2.0** (Eclipse Public License 2.0).
 - Copyright (c) the JUnit Team.
 
-### org.json `20240303` — test/dev (não distribuído)
+### org.json `20260719` — test/dev (não distribuído)
 - Licença: **Public Domain** (variante "JSON License" com a cláusula
   "The Software shall be used for Good, not Evil").
 - Copyright (c) 2002 JSON.org.
@@ -224,7 +224,7 @@ modification, are permitted provided that the following conditions are met:
 - Licença: **Apache-2.0**.
 - Copyright (c) JetBrains s.r.o. e contribuidores do Kotlin.
 
-### org.json `20240303` (test/dev, não distribuído)
+### org.json `20260719` (test/dev, não distribuído)
 - Licença: **Public Domain** (variante "JSON License", com a cláusula
   "The Software shall be used for Good, not Evil").
 - Copyright (c) 2002 JSON.org.
@@ -286,7 +286,7 @@ modification, are permitted provided that the following conditions are met:
 
 > Recomendação técnica; validar com DPO/jurídico antes de tratar como definitivo.
 
-1. **org.json (`20240303`)** — a cláusula "shall be used for Good, not Evil"
+1. **org.json (`20260719`)** — a cláusula "shall be used for Good, not Evil"
    torna a licença **não-OSI** e tecnicamente não-livre para alguns auditores
    (Debian/FSF a consideram problemática). Como é **test-only e não
    distribuída**, o risco é baixo, mas convém avaliar trocar por uma lib JSON

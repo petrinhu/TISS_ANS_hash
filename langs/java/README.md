@@ -143,7 +143,7 @@ mkdir -p .libs
 curl -fLo .libs/junit-platform-console-standalone.jar \
   https://repo1.maven.org/maven2/org/junit/platform/junit-platform-console-standalone/1.10.2/junit-platform-console-standalone-1.10.2.jar
 curl -fLo .libs/json.jar \
-  https://repo1.maven.org/maven2/org/json/json/20240303/json-20240303.jar
+  https://repo1.maven.org/maven2/org/json/json/20260719/json-20260719.jar
 
 mkdir -p target/classes target/test-classes
 javac -d target/classes \

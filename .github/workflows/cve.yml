@@ -1,0 +1,164 @@
+name: cve
+
+# Known vulnerabilities in the dependencies of every port, in one place.
+# Not covered, because there is no version here to look up:
+#   C, C++: libxml2, OpenSSL and pugixml come from the user's system; doctest is a vendored header.
+#   Delphi: only the Free Pascal runtime, which has no ecosystem in the OSV database.
+#   Go: the standard library comes from the user's toolchain (golang.org/x/text is covered).
+# Kotlin is read from pom.xml; the scanner cannot read build.gradle.kts.
+# Accepted for a limited time: langs/node/osv-scanner.toml. An expired entry fails the check again.
+
+on:
+  push:
+    branches: [main]
+    tags: ['**'] # path filters do not apply to tags
+    paths-ignore: ['**/*.md']
+  pull_request:
+    paths: # the manifests that the script below lists
+      - '**/pyproject.toml'
+      - '**/Cargo.toml'
+      - '**/composer.json'
+      - '**/*.csproj'
+      - '**/pubspec.yaml'
+      - '**/package-lock.json'
+      - '**/go.mod'
+      - '**/pom.xml'
+      - '**/package.json'
+      - '**/build.gradle*'
+      - '**/requirements*.txt'
+      - '**/setup.py'
+      - '**/Pipfile'
+      - '**/yarn.lock'
+      - '**/pnpm-lock.yaml'
+      - '**/packages.config'
+      - '**/Directory.Packages.props'
+      - '**/vcpkg.json'
+      - '**/conanfile.*'
+      - '**/Gemfile'
+      - '**/Package.swift'
+      - '**/osv-scanner.toml'
+      - '.github/workflows/cve.yml'
+  schedule:
+    - cron: '23 6 * * *' # the database changes without the code changing
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push cancels the old run of the same pull request, never one on main or on a tag.
+concurrency:
+  group: cve-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash # turns pipefail on
+
+jobs:
+  cve:
+    name: known vulnerabilities
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Dart
+        uses: dart-lang/setup-dart@65eb853c7ba17dde3be364c3d2858773e7144260 # v1.7.2
+
+      - name: Install osv-scanner
+        env:
+          VERSION: '2.8.1' # changes together with the checksum
+          SHA256: 57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f
+        run: |
+          bin="$RUNNER_TEMP/osv-scanner"
+          curl -fsSL --retry 3 -o "$bin" "https://github.com/google/osv-scanner/releases/download/v${VERSION}/osv-scanner_linux_amd64"
+          echo "$SHA256  $bin" | sha256sum --check -
+          chmod +x "$bin"
+
+      # Most ports keep no lock file in git, so the versions are resolved now. A manifest that
+      # declares dependencies and that this step does not know how to read fails the job.
+      - name: Resolve versions
+        run: |
+          list="$RUNNER_TEMP/manifests"
+          : > "$list"
+          git ls-files -- '*pyproject.toml' '*Cargo.toml' '*composer.json' '*.csproj' \
+            '*pubspec.yaml' '*package-lock.json' '*go.mod' '*pom.xml' \
+            '*package.json' '*build.gradle*' '*requirements*.txt' '*setup.py' '*Pipfile' '*yarn.lock' \
+            '*pnpm-lock.yaml' '*packages.config' '*Directory.Packages.props' '*vcpkg.json' \
+            '*conanfile.*' '*Gemfile' '*Package.swift' > "$RUNNER_TEMP/found"
+          mapfile -t found < "$RUNNER_TEMP/found"
+          unread() { echo "::error file=$1::this check does not read $1"; exit 1; }
+          for f in "${found[@]}"; do
+            d=$(dirname "$f")
+            echo "::group::$f"
+            case "$f" in
+              *pyproject.toml)
+                pipx run uv==0.13.14 pip compile --quiet --all-extras -o "$d/requirements.txt" "$f"
+                echo "$d/requirements.txt" >> "$list" ;;
+              *Cargo.toml)
+                cargo generate-lockfile --manifest-path "$f"
+                echo "$d/Cargo.lock" >> "$list" ;;
+              *composer.json)
+                composer update --no-install --no-interaction --no-progress -d "$d"
+                echo "$d/composer.lock" >> "$list" ;;
+              *.csproj)
+                dotnet restore "$f" --use-lock-file
+                echo "$d/packages.lock.json" >> "$list" ;;
+              *pubspec.yaml)
+                dart pub get --directory "$d"
+                echo "$d/pubspec.lock" >> "$list" ;;
+              *package-lock.json | *go.mod | *pom.xml) # already have exact versions
+                echo "$f" >> "$list" ;;
+              *package.json) # read through its lock file
+                deps=$(jq '[.dependencies, .devDependencies, .optionalDependencies, .peerDependencies] | add // {} | length' "$f")
+                [ "$deps" -eq 0 ] || git ls-files --error-unmatch "$d/package-lock.json" || unread "$f" ;;
+              *build.gradle*) # read through the pom.xml beside it
+                git ls-files --error-unmatch "$d/pom.xml" || unread "$f" ;;
+              *) unread "$f" ;;
+            esac
+            echo "::endgroup::"
+          done
+
+      # The scanner exits with an error on its own when the network fails or a file is missing or
+      # broken. Two cases would pass, so they are checked here: a file with no package in it, and a
+      # database that answers "200 OK" with nothing. For the second, a package with a known flaw
+      # goes in the same scan as a control, outside the repository and its exception file.
+      - name: Known vulnerabilities
+        run: |
+          out="$RUNNER_TEMP/osv.json"
+          control_id=GHSA-43w2-9j62-hq99 # smallvec 1.6.0, fixed in 1.6.1
+          control="$RUNNER_TEMP/control/Cargo.lock"
+          mkdir -p "${control%/*}"
+          printf '%s\n' 'version = 3' '[[package]]' 'name = "smallvec"' 'version = "1.6.0"' \
+            'source = "registry+https://github.com/rust-lang/crates.io-index"' > "$control"
+          mapfile -t manifests < "$RUNNER_TEMP/manifests"
+          [ "${#manifests[@]}" -gt 0 ] || { echo "::error::no manifest found"; exit 1; }
+          args=(-L "$control")
+          for m in "${manifests[@]}"; do args+=(-L "$m"); done
+          rc=0
+          "$RUNNER_TEMP/osv-scanner" scan source "${args[@]}" --format json --all-packages --output-file "$out" || rc=$?
+          [ "$rc" -le 1 ] || { echo "::error::the scan did not finish (exit $rc)"; exit "$rc"; }
+          jq -e --arg id "$control_id" 'any(.results[] | select(.source.path | endswith("/control/Cargo.lock")) | .packages[].groups[]?;
+            any(.ids[], .aliases[]?; . == $id))' "$out" > "$RUNNER_TEMP/seen" ||
+            { echo "::error::the control flaw was not found: the database did not answer"; exit 1; }
+          for m in "${manifests[@]}"; do
+            versions=$(jq -r --arg m "/$m" '.results[] | select(.source.path | endswith($m)) | .packages[].package | "\(.name)@\(.version)"' "$out")
+            [ -n "$versions" ] || { echo "::error::no package read from $m"; exit 1; }
+            echo "::group::$m, packages: $(wc -l <<< "$versions")"
+            echo "$versions"
+            echo "::endgroup::"
+          done
+          echo "manifests read: ${#manifests[@]}"
+          # The control makes the scanner always exit 1, so the verdict comes from the list. Only a
+          # flaw in code that is never called does not fail, which is also the scanner's own rule.
+          jq -r '.results[] | select(.source.path | endswith("/control/Cargo.lock") | not)
+            | (.source.path | sub(".*/langs/"; "langs/")) as $f | .packages[] | .package as $p | .groups[]?
+            | [(if (.experimental_analysis // {} | length > 0 and all(.[]; .called == false)) then "not called" else "FAILS" end),
+               $f, "\($p.name)@\($p.version)", .ids[0],
+               "severity \(.max_severity // "" | if . == "" then "unknown" else . end)"] | join("  ")' "$out" > "$RUNNER_TEMP/flaws"
+          cat "$RUNNER_TEMP/flaws"
+          if grep -q '^FAILS' "$RUNNER_TEMP/flaws"; then
+            echo "::error::known vulnerabilities in the list above"
+            exit 1
+          fi
