@@ -27,7 +27,10 @@ Bate **byte-a-byte** com a implementacao de referencia Python (`conformance/refe
 
 - Alpha (v0.1.0).
 - Suite de conformidade: **20/20 PASS** (18 positivos + 2 negativos: multi-hash e UTF-16 sao rejeitados).
-- Compatibilidade: Go 1.22+ (testado em Go 1.26).
+- Compatibilidade: Go 1.22+ (testado em Go 1.22 e na versao estavel mais nova).
+- Recomendado: a versao mais nova do Go. O leitor de XML das mais antigas tem uma
+  falha conhecida ([GO-2026-6088](https://pkg.go.dev/vuln/GO-2026-6088)), corrigida
+  a partir de 1.25.13, 1.26.6 e 1.27.0.
 - Licenca: AGPL-3.0.
 
 ## Antes de comecar: instalar o Go
@@ -36,7 +39,7 @@ Go e a linguagem deste port. Ela ja traz o compilador, o gerenciador de modulos
 e o runner de testes em um unico comando, `go`.
 
 - Baixe e instale pelo site oficial: <https://go.dev/dl/> (precisa da versao
-  1.22 ou mais nova). O site tem instrucoes para Windows, Linux e macOS.
+  1.22 ou mais nova; prefira a mais nova, veja "Status" acima). O site tem instrucoes para Windows, Linux e macOS.
 - Confira a instalacao:
 
 ```bash
