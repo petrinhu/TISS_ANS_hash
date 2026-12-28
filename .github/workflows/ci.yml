@@ -1,0 +1,48 @@
+name: ci
+
+# One commit status, `ci`, for the branch protection to require. Each workflow below starts only
+# when its files change, so none of them can be required. At the end of each one this file reads
+# all the runs of the commit: red if one failed, pending if one is still running, green otherwise.
+# secret-scan starts on every pull request, so the status always arrives.
+# A new workflow goes in the list. Forgotten, it still counts, but `ci` can stay pending.
+# Not included: CodeQL, which GitHub starts by itself and which has its own check.
+
+on:
+  workflow_run: # always runs the version of this file that is on main, never the one of the PR
+    workflows: [c, cpp, csharp, cve, dart, delphi, go, java, kotlin, node, php, python, rust, secret-scan, wasm]
+    types: [completed]
+
+permissions:
+  actions: read
+  statuses: write
+
+# Only the last reading matters.
+concurrency:
+  group: ci-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: true
+
+jobs:
+  status:
+    if: github.event.workflow_run.event == 'pull_request' || github.event.workflow_run.head_branch != 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Set the status of the commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$SHA&per_page=100" --jq '
+            [.workflow_runs[] | select(.event == "pull_request" or .event == "push")]
+            | group_by([.workflow_id, .event]) | map(max_by(.run_number))
+            | map(select(.status != "completed").name) as $running
+            | map(select(.status == "completed" and (.conclusion | IN("success", "skipped", "neutral") | not)).name) as $red
+            | if all(.[]; .event != "pull_request") then "none"
+              elif $red != [] then "failure red: \($red | join(", "))"
+              elif $running != [] then "pending waiting for: \($running | join(", "))"
+              else "success \(length) runs, none red" end' > "$RUNNER_TEMP/result"
+          read -r state text < "$RUNNER_TEMP/result"
+          echo "$state $text"
+          [ "$state" = none ] || gh api "repos/$GITHUB_REPOSITORY/statuses/$SHA" --silent -f context=ci \
+            -f state="$state" -f description="${text:0:140}" \
+            -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
