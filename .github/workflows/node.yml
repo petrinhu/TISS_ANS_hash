@@ -44,9 +44,6 @@ jobs:
       - name: Lint (ESLint)
         working-directory: langs/node
         run: npm run lint
-      - name: Test
-        working-directory: langs/node
-        run: npm test
-      - name: Coverage (c8 — report only, sem threshold)
+      - name: Test + coverage (no threshold; a failed test fails the step)
         working-directory: langs/node
         run: npm run coverage
