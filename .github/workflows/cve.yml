@@ -23,6 +23,19 @@ on:
       - '**/package-lock.json'
       - '**/go.mod'
       - '**/pom.xml'
+      - '**/package.json'
+      - '**/build.gradle*'
+      - '**/requirements*.txt'
+      - '**/setup.py'
+      - '**/Pipfile'
+      - '**/yarn.lock'
+      - '**/pnpm-lock.yaml'
+      - '**/packages.config'
+      - '**/Directory.Packages.props'
+      - '**/vcpkg.json'
+      - '**/conanfile.*'
+      - '**/Gemfile'
+      - '**/Package.swift'
       - '**/osv-scanner.toml'
       - '.github/workflows/cve.yml'
   schedule:
@@ -63,14 +76,19 @@ jobs:
           echo "$SHA256  $bin" | sha256sum --check -
           chmod +x "$bin"
 
-      # Most ports keep no lock file in git, so the versions are resolved now.
+      # Most ports keep no lock file in git, so the versions are resolved now. A manifest that
+      # declares dependencies and that this step does not know how to read fails the job.
       - name: Resolve versions
         run: |
           list="$RUNNER_TEMP/manifests"
           : > "$list"
           git ls-files -- '*pyproject.toml' '*Cargo.toml' '*composer.json' '*.csproj' \
-            '*pubspec.yaml' '*package-lock.json' '*go.mod' '*pom.xml' > "$RUNNER_TEMP/found"
+            '*pubspec.yaml' '*package-lock.json' '*go.mod' '*pom.xml' \
+            '*package.json' '*build.gradle*' '*requirements*.txt' '*setup.py' '*Pipfile' '*yarn.lock' \
+            '*pnpm-lock.yaml' '*packages.config' '*Directory.Packages.props' '*vcpkg.json' \
+            '*conanfile.*' '*Gemfile' '*Package.swift' > "$RUNNER_TEMP/found"
           mapfile -t found < "$RUNNER_TEMP/found"
+          unread() { echo "::error file=$1::this check does not read $1"; exit 1; }
           for f in "${found[@]}"; do
             d=$(dirname "$f")
             echo "::group::$f"
@@ -90,24 +108,40 @@ jobs:
               *pubspec.yaml)
                 dart pub get --directory "$d"
                 echo "$d/pubspec.lock" >> "$list" ;;
-              *) # already has exact versions
+              *package-lock.json | *go.mod | *pom.xml) # already have exact versions
                 echo "$f" >> "$list" ;;
+              *package.json) # read through its lock file
+                deps=$(jq '[.dependencies, .devDependencies, .optionalDependencies, .peerDependencies] | add // {} | length' "$f")
+                [ "$deps" -eq 0 ] || git ls-files --error-unmatch "$d/package-lock.json" || unread "$f" ;;
+              *build.gradle*) # read through the pom.xml beside it
+                git ls-files --error-unmatch "$d/pom.xml" || unread "$f" ;;
+              *) unread "$f" ;;
             esac
             echo "::endgroup::"
           done
 
       # The scanner exits with an error on its own when the network fails or a file is missing or
-      # broken. A file with no package in it would pass, so the count is checked here.
+      # broken. Two cases would pass, so they are checked here: a file with no package in it, and a
+      # database that answers "200 OK" with nothing. For the second, a package with a known flaw
+      # goes in the same scan as a control, outside the repository and its exception file.
       - name: Known vulnerabilities
         run: |
           out="$RUNNER_TEMP/osv.json"
+          control_id=GHSA-43w2-9j62-hq99 # smallvec 1.6.0, fixed in 1.6.1
+          control="$RUNNER_TEMP/control/Cargo.lock"
+          mkdir -p "${control%/*}"
+          printf '%s\n' 'version = 3' '[[package]]' 'name = "smallvec"' 'version = "1.6.0"' \
+            'source = "registry+https://github.com/rust-lang/crates.io-index"' > "$control"
           mapfile -t manifests < "$RUNNER_TEMP/manifests"
           [ "${#manifests[@]}" -gt 0 ] || { echo "::error::no manifest found"; exit 1; }
-          args=()
+          args=(-L "$control")
           for m in "${manifests[@]}"; do args+=(-L "$m"); done
           rc=0
           "$RUNNER_TEMP/osv-scanner" scan source "${args[@]}" --format json --all-packages --output-file "$out" || rc=$?
           [ "$rc" -le 1 ] || { echo "::error::the scan did not finish (exit $rc)"; exit "$rc"; }
+          jq -e --arg id "$control_id" 'any(.results[] | select(.source.path | endswith("/control/Cargo.lock")) | .packages[].groups[]?;
+            any(.ids[], .aliases[]?; . == $id))' "$out" > "$RUNNER_TEMP/seen" ||
+            { echo "::error::the control flaw was not found: the database did not answer"; exit 1; }
           for m in "${manifests[@]}"; do
             versions=$(jq -r --arg m "/$m" '.results[] | select(.source.path | endswith($m)) | .packages[].package | "\(.name)@\(.version)"' "$out")
             [ -n "$versions" ] || { echo "::error::no package read from $m"; exit 1; }
@@ -116,8 +150,15 @@ jobs:
             echo "::endgroup::"
           done
           echo "manifests read: ${#manifests[@]}"
-          jq -r '.results[] | (.source.path | sub(".*/langs/"; "langs/")) as $f | .packages[] | .package as $p | .groups[]?
-            | [$f, "\($p.name)@\($p.version)", .ids[0], "severity \(.max_severity // "" | if . == "" then "unknown" else . end)",
-               (if (.experimental_analysis // {} | length > 0 and all(.[]; .called == false)) then "not called, does not fail" else "" end)] | join("  ")' "$out"
-          [ "$rc" -eq 0 ] || echo "::error::known vulnerabilities in the list above"
-          exit "$rc"
+          # The control makes the scanner always exit 1, so the verdict comes from the list. Only a
+          # flaw in code that is never called does not fail, which is also the scanner's own rule.
+          jq -r '.results[] | select(.source.path | endswith("/control/Cargo.lock") | not)
+            | (.source.path | sub(".*/langs/"; "langs/")) as $f | .packages[] | .package as $p | .groups[]?
+            | [(if (.experimental_analysis // {} | length > 0 and all(.[]; .called == false)) then "not called" else "FAILS" end),
+               $f, "\($p.name)@\($p.version)", .ids[0],
+               "severity \(.max_severity // "" | if . == "" then "unknown" else . end)"] | join("  ")' "$out" > "$RUNNER_TEMP/flaws"
+          cat "$RUNNER_TEMP/flaws"
+          if grep -q '^FAILS' "$RUNNER_TEMP/flaws"; then
+            echo "::error::known vulnerabilities in the list above"
+            exit 1
+          fi
