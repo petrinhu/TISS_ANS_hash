@@ -182,3 +182,4 @@ Atribuicao consolidada de todos os ports em
 ## Licenca
 
 AGPL-3.0; ver [LICENSE](LICENSE).
+

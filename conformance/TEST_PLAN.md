@@ -197,3 +197,4 @@ python3 reference.py inputs/syn_acento.xml
 2. Acrescentar o par `(arquivo, hash)` em `REAIS` em `build_fixture.py`.
 3. Colocar o arquivo em `inputs/` (já que `legacy/` não está mais disponível).
 4. Rodar `build_fixture.py` — o assert valida que a referência reproduz o golden.
+
