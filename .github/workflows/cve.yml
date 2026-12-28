@@ -6,6 +6,7 @@ name: cve
 #   Delphi: only the Free Pascal runtime, which has no ecosystem in the OSV database.
 #   Go: the standard library comes from the user's toolchain (golang.org/x/text is covered).
 # Kotlin is read from pom.xml; the scanner cannot read build.gradle.kts.
+# Accepted for a limited time: langs/node/osv-scanner.toml. An expired entry fails the check again.
 
 on:
   push:
@@ -22,6 +23,7 @@ on:
       - '**/package-lock.json'
       - '**/go.mod'
       - '**/pom.xml'
+      - '**/osv-scanner.toml'
       - '.github/workflows/cve.yml'
   schedule:
     - cron: '23 6 * * *' # the database changes without the code changing
