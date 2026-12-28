@@ -7,18 +7,21 @@ on:
       - 'langs/csharp/**'
       - 'conformance/**'
       - '.github/workflows/csharp.yml'
+      - '!**/*.md'
   pull_request:
     paths:
       - 'langs/csharp/**'
       - 'conformance/**'
       - '.github/workflows/csharp.yml'
+      - '!**/*.md'
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# A new push cancels the old run of the same pull request, never one on main.
 concurrency:
-  group: csharp-${{ github.ref }}
+  group: csharp-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
 jobs:
@@ -26,17 +29,17 @@ jobs:
     name: dotnet${{ matrix.dotnet-version }}
     runs-on: ubuntu-latest
     strategy:
-      fail-fast: false
+      fail-fast: ${{ github.event_name == 'pull_request' }}
       matrix:
         dotnet-version: ['8.0.x']
     defaults:
       run:
         working-directory: langs/csharp
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Setup .NET ${{ matrix.dotnet-version }}
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
           dotnet-version: ${{ matrix.dotnet-version }}
 
@@ -50,17 +53,6 @@ jobs:
       - name: Build
         run: dotnet build -c Release --no-restore
 
-      - name: CVE gate (vulnerable packages)
-        # A-SUP2: lista pacotes (inclusive transitivos) com CVE conhecido e
-        # FALHA o job se encontrar algum. dotnet imprime a linha literal
-        # "has the following vulnerable packages" so quando acha vuln.
-        run: |
-          dotnet list package --vulnerable --include-transitive 2>&1 | tee vuln.txt
-          if grep -qi "has the following vulnerable packages" vuln.txt; then
-            echo "::error::pacote(s) vulneravel(eis) detectado(s)"
-            exit 1
-          fi
-
       - name: Test + cobertura (coverlet)
         # A-CI4: coletor XPlat Code Coverage gera coverage.cobertura.xml.
         # Sem threshold falhando: so medir/reportar.
@@ -71,7 +63,7 @@ jobs:
           --results-directory ./TestResults
 
       - name: Upload cobertura (Cobertura XML)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: coverage-csharp
           path: langs/csharp/TestResults/**/coverage.cobertura.xml

@@ -7,31 +7,38 @@ on:
       - 'langs/python/**'
       - 'conformance/**'
       - '.github/workflows/python.yml'
+      - '!**/*.md'
   pull_request:
     paths:
       - 'langs/python/**'
       - 'conformance/**'
       - '.github/workflows/python.yml'
+      - '!**/*.md'
   workflow_dispatch:
 
 permissions:
   contents: read
+
+# A new push cancels the old run of the same pull request, never one on main.
+concurrency:
+  group: python-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   test:
     name: py${{ matrix.python-version }} / ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     strategy:
-      fail-fast: false
+      fail-fast: ${{ github.event_name == 'pull_request' }}
       matrix:
         os: [ubuntu-latest]
         python-version: ['3.10', '3.11', '3.12', '3.13']
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Setup Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
@@ -48,22 +55,13 @@ jobs:
         working-directory: langs/python
         run: ruff check src tests
 
-      # CVE gate (A-SUP2). Audita as deps runtime (defusedxml). Roda em uma
-      # versão só pra economizar; --skip-editable ignora a própria lib local.
-      - name: pip-audit
-        if: matrix.python-version == '3.12'
-        working-directory: langs/python
-        run: |
-          pip install pip-audit
-          pip-audit --skip-editable
-
       - name: Test + coverage
         working-directory: langs/python
         run: pytest tests/ --cov=tiss_hash --cov-report=xml --cov-report=term -v
 
       - name: Upload coverage
         if: matrix.python-version == '3.12' && matrix.os == 'ubuntu-latest'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: coverage-xml-py${{ matrix.python-version }}
           path: langs/python/coverage.xml

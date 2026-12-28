@@ -7,18 +7,21 @@ on:
       - 'langs/delphi/**'
       - 'conformance/**'
       - '.github/workflows/delphi.yml'
+      - '!**/*.md'
   pull_request:
     paths:
       - 'langs/delphi/**'
       - 'conformance/**'
       - '.github/workflows/delphi.yml'
+      - '!**/*.md'
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# A new push cancels the old run of the same pull request, never one on main.
 concurrency:
-  group: delphi-${{ github.ref }}
+  group: delphi-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
 jobs:

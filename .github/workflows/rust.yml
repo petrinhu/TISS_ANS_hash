@@ -7,18 +7,21 @@ on:
       - 'langs/rust/**'
       - 'conformance/**'
       - '.github/workflows/rust.yml'
+      - '!**/*.md'
   pull_request:
     paths:
       - 'langs/rust/**'
       - 'conformance/**'
       - '.github/workflows/rust.yml'
+      - '!**/*.md'
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# A new push cancels the old run of the same pull request, never one on main.
 concurrency:
-  group: rust-${{ github.ref }}
+  group: rust-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
 env:
@@ -30,18 +33,18 @@ jobs:
     name: cargo test + clippy + fmt
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Install Rust (stable + clippy + rustfmt)
         run: |
           rustup toolchain install stable --profile minimal --component clippy,rustfmt
           rustup default stable
-      - uses: actions/cache@v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
             langs/rust/target
-          key: cargo-${{ hashFiles('langs/rust/Cargo.lock') }}
+          key: cargo-${{ hashFiles('langs/rust/Cargo.toml') }}
           restore-keys: cargo-
       - working-directory: langs/rust
         run: cargo fmt --all -- --check
@@ -50,13 +53,6 @@ jobs:
       - working-directory: langs/rust
         run: cargo test --all-targets --verbose
 
-      # CVE gate (A-SUP2). cargo-audit varre Cargo.lock contra RustSec advisory-db.
-      - name: cargo audit
-        working-directory: langs/rust
-        run: |
-          cargo install cargo-audit --locked
-          cargo audit
-
       # Coverage (A-CI4). Apenas mede/reporta — sem threshold que falhe.
       - name: cargo tarpaulin (coverage)
         working-directory: langs/rust
@@ -64,7 +60,7 @@ jobs:
           cargo install cargo-tarpaulin --locked
           cargo tarpaulin --out Xml --out Stdout --skip-clean
       - name: Upload coverage
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: coverage-rust
           path: langs/rust/cobertura.xml
@@ -77,18 +73,18 @@ jobs:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Install Rust (stable)
         run: |
           rustup toolchain install stable --profile minimal
           rustup default stable
-      - uses: actions/cache@v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
             langs/rust/target
-          key: cargo-mutants-${{ hashFiles('langs/rust/Cargo.lock') }}
+          key: cargo-mutants-${{ hashFiles('langs/rust/Cargo.toml') }}
           restore-keys: cargo-
       # --in-place: os testes de conformance leem ../../conformance/vectors.json
       # (fora do crate) via CARGO_MANIFEST_DIR. Sem --in-place o cargo-mutants

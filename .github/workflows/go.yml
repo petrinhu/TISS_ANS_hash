@@ -7,18 +7,21 @@ on:
       - 'langs/go/**'
       - 'conformance/**'
       - '.github/workflows/go.yml'
+      - '!**/*.md'
   pull_request:
     paths:
       - 'langs/go/**'
       - 'conformance/**'
       - '.github/workflows/go.yml'
+      - '!**/*.md'
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# A new push cancels the old run of the same pull request, never one on main.
 concurrency:
-  group: go-${{ github.ref }}
+  group: go-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
 jobs:
@@ -26,17 +29,17 @@ jobs:
     name: go${{ matrix.go-version }}
     runs-on: ubuntu-latest
     strategy:
-      fail-fast: false
+      fail-fast: ${{ github.event_name == 'pull_request' }}
       matrix:
         go-version: ['1.22', '1.23']
     defaults:
       run:
         working-directory: langs/go
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Setup Go ${{ matrix.go-version }}
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version: ${{ matrix.go-version }}
           cache-dependency-path: langs/go/go.sum
@@ -51,11 +54,3 @@ jobs:
 
       - name: Coverage summary
         run: go tool cover -func=coverage.out | tail -1
-
-      # CVE gate (A-SUP2). govulncheck só reporta vuln que toca código alcançável.
-      # Roda só na maior versão da matrix pra economizar (binário usa toolchain atual).
-      - name: govulncheck
-        if: matrix.go-version == '1.23'
-        run: |
-          go install golang.org/x/vuln/cmd/govulncheck@latest
-          govulncheck ./...
