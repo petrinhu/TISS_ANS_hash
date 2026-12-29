@@ -32,6 +32,7 @@ jobs:
   nuget-publish:
     name: publish to NuGet
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:

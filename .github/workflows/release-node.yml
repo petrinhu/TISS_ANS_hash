@@ -32,6 +32,7 @@ jobs:
   npm-publish:
     name: publish to npm
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     # GATE: sem a Var NPM_ENABLED=true, este job nem cria.
     if: vars.NPM_ENABLED == 'true' && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     permissions:
