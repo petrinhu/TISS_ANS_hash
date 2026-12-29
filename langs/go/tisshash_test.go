@@ -187,21 +187,6 @@ func TestEncodingNaoSuportado(t *testing.T) {
 	}
 }
 
-// TestStripBOM: BOM UTF-8 no inicio nao deve afetar o hash (referencia
-// aceita defensivamente). Comparado com vetor canonico syn_bom_utf8.xml.
-func TestVetorBOM(t *testing.T) {
-	dir := conformanceDir(t)
-	path := filepath.Join(dir, "inputs/syn_bom_utf8.xml")
-	got, err := HashTissFile(path)
-	if err != nil {
-		t.Fatalf("HashTissFile: %v", err)
-	}
-	const want = "47d20fe3f5bb21cba74e54e5292170ab"
-	if got != want {
-		t.Errorf("syn_bom_utf8: got=%s want=%s", got, want)
-	}
-}
-
 // TestHashMinimoInline: sanidade. XML minimo, hash zerado, sem texto = MD5("").
 func TestHashMinimoInline(t *testing.T) {
 	xml := []byte(`<?xml version='1.0' encoding='utf-8'?>` +

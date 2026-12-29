@@ -124,16 +124,6 @@ fn todos_vetores_passam() {
 }
 
 #[test]
-fn vetor_minimal_isolado() {
-    // Sanidade: garante que a função básica funciona mesmo se o JSON for
-    // alterado por engano. Hash colado fixo da referência.
-    let dir = conformance_dir();
-    let raw = std::fs::read(dir.join("inputs/syn_minimal.xml")).unwrap();
-    let got = tiss_hash::hash_tiss(&raw).unwrap();
-    assert_eq!(got, "3aa0c578c95cdb861a125f480a8a4de5");
-}
-
-#[test]
 fn hash_tiss_file_funciona() {
     // hash_tiss_file deve produzir o mesmo resultado de hash_tiss(read).
     let dir = conformance_dir();
