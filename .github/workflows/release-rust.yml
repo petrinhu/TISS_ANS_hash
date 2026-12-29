@@ -10,7 +10,8 @@
 # SEGURANCA / SUPPLY CHAIN:
 #  - Token via secret CARGO_REGISTRY_TOKEN, lido pelo cargo como env oficial.
 #    Nao entra em `run:` por interpolacao.
-#  - Cargo.lock commitado => build reproduzivel (--locked).
+#  - Cargo.lock fora do git (e uma lib): `cargo test` cria o arquivo e os passos
+#    seguintes usam --locked, entao o publicado e o que passou nos testes.
 #  - Actions PINADAS por SHA (comentario `# vX.Y.Z` e so leitura humana).
 #  - `permissions` minimas (contents: read).
 name: release-rust
@@ -46,7 +47,7 @@ jobs:
 
       - name: Test (gate antes de publicar)
         working-directory: langs/rust
-        run: cargo test --locked
+        run: cargo test
 
       # Dry-run SEMPRE: valida empacotamento/metadata sem enviar nada ao
       # crates.io. Roda inclusive em workflow_dispatch e com o gate desligado.
