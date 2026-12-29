@@ -52,6 +52,7 @@ jobs:
   build:
     name: build sdist + wheel
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -87,6 +88,7 @@ jobs:
   multilang-assets:
     name: build assets de todas as linguagens
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -242,6 +244,7 @@ jobs:
     name: publish to PyPI (Trusted Publishing)
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     # GATE (vars.PYPI_ENABLED): enquanto o lider nao setar a variavel de repo
     # PYPI_ENABLED=true, este job e SKIPPED (verde, nao falha) e NADA vai pro
     # PyPI. O job `github-release` abaixo depende de `build` + `multilang-assets`,
@@ -274,6 +277,7 @@ jobs:
     name: GitHub Release (todas as langs + checksums + SBOM)
     needs: [build, multilang-assets]
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     # GitHub Release so faz sentido com uma tag. Pula em workflow_dispatch.
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     permissions:

@@ -28,6 +28,7 @@ jobs:
   test:
     name: go${{ matrix.go-version }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
       fail-fast: ${{ github.event_name == 'pull_request' }}
       matrix:

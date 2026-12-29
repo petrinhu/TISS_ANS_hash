@@ -28,6 +28,7 @@ jobs:
   test:
     name: php${{ matrix.php }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
       fail-fast: ${{ github.event_name == 'pull_request' }}
       matrix:
@@ -58,6 +59,7 @@ jobs:
     # Report only: SEM threshold que falhe o build.
     name: coverage
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0

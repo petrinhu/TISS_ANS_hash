@@ -28,6 +28,7 @@ jobs:
   test:
     name: py${{ matrix.python-version }} / ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
     strategy:
       fail-fast: ${{ github.event_name == 'pull_request' }}
       matrix:

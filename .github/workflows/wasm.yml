@@ -36,6 +36,7 @@ jobs:
   test:
     name: wasm32 + wasm-bindgen + node harness
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
